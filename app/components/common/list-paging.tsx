@@ -19,6 +19,10 @@ export function usePaging(filterKey: string, initialSize = 20) {
     sort?: string
     key: string
   }>({ page: 1, size: initialSize, key: filterKey })
+  // 필터를 되돌렸을 때 예전 page가 살아나지 않도록 상태 자체를 1로 되돌린다.
+  if (state.key !== filterKey) {
+    setState({ ...state, page: 1, key: filterKey })
+  }
   const page = state.key === filterKey ? state.page : 1
 
   return {

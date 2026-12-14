@@ -72,6 +72,8 @@ export function getAllocations(
     skuId?: number
     status?: AllocationStatus
     keyword?: string
+    allocatedFrom?: string
+    allocatedTo?: string
   }
 ) {
   return apiClient.get<PagedData<Allocation>>("/api/v1/allocations", {

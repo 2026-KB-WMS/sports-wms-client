@@ -173,6 +173,7 @@ export interface InventoryTransaction {
   referenceId: number | null
   reason: string | null
   createdBy: number | null
+  createdByName?: string | null
   createdAt: string
 }
 

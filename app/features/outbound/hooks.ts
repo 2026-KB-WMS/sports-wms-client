@@ -14,22 +14,26 @@ import { useCurrentUser } from "~/lib/current-user"
  */
 
 export function useAllocations(
-  params?: Parameters<typeof outboundApi.getAllocations>[0]
+  params?: Parameters<typeof outboundApi.getAllocations>[0],
+  enabled = true
 ) {
   return useQuery({
     queryKey: ["outbound", "allocations", params],
     queryFn: () => outboundApi.getAllocations(params),
+    enabled,
     // 페이지·정렬을 바꿀 때 목록이 로딩 문구로 바뀌어 스크롤이 위로 튀지 않도록 이전 데이터를 유지한다.
     placeholderData: keepPreviousData,
   })
 }
 
 export function useOutbounds(
-  params?: Parameters<typeof outboundApi.getOutbounds>[0]
+  params?: Parameters<typeof outboundApi.getOutbounds>[0],
+  enabled = true
 ) {
   return useQuery({
     queryKey: ["outbound", "list", params],
     queryFn: () => outboundApi.getOutbounds(params),
+    enabled,
     // 페이지·정렬을 바꿀 때 목록이 로딩 문구로 바뀌어 스크롤이 위로 튀지 않도록 이전 데이터를 유지한다.
     placeholderData: keepPreviousData,
   })
