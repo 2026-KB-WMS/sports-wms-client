@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { X } from "lucide-react"
 
 import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
@@ -27,12 +28,17 @@ import {
   TableRow,
 } from "~/components/ui/table"
 import { useInitialParam } from "~/lib/use-initial-param"
+import { ApiError } from "~/lib/api/client"
 import { getErrorMessage } from "~/lib/api/error-messages"
 import { getRoleLabel, useCurrentUser } from "~/lib/current-user"
 import { useCategories } from "~/features/product/hooks"
 import { formatDateTime } from "~/features/purchase-order/format"
 import { useSelectableWarehouses } from "~/features/purchase-order/hooks"
-import { useSectionsByWarehouse } from "~/features/warehouse/hooks"
+import {
+  useMyWarehouses,
+  useSectionsByWarehouse,
+  useWarehouses,
+} from "~/features/warehouse/hooks"
 import type {
   InventorySectionSummary,
   InventoryLotView,
@@ -76,7 +82,9 @@ export function InventoryPage() {
   const [expiringBefore, setExpiringBefore] = useState(
     useInitialParam("expiringBefore")
   )
-  const warehouses = useSelectableWarehouses()
+  const warehouses = useSelectableWarehouses(
+    tab === "low-stock" || tab === "by-lot"
+  )
   const [adjustTarget, setAdjustTarget] = useState<InventoryLotView | null>(
     null
   )
@@ -85,20 +93,30 @@ export function InventoryPage() {
   const summaryPaging = usePaging(JSON.stringify(keywordFilter))
   const lotsPaging = usePaging(JSON.stringify(keywordFilter))
   const byLotPaging = usePaging(`${warehouseId}|${expiringBefore}`)
-  const summaryQuery = useInventories({
-    ...keywordFilter,
-    ...summaryPaging.params,
-  })
-  const lowStockQuery = useLowStock({
-    ...keywordFilter,
-    warehouseId: warehouseId ? Number(warehouseId) : undefined,
-  })
-  const byLotQuery = useInventoriesByLot({
-    ...byLotPaging.params,
-    warehouseId: warehouseId ? Number(warehouseId) : undefined,
-    expiringBefore: expiringBefore || undefined,
-  })
-  const lotsQuery = useLots({ ...keywordFilter, ...lotsPaging.params })
+  // 목록은 필터 없이 부르면 느려 보이는 탭의 것만 호출한다. 한 번 부른 탭은 캐시를 쓴다.
+  const summaryQuery = useInventories(
+    { ...keywordFilter, ...summaryPaging.params },
+    tab === "summary"
+  )
+  const lowStockQuery = useLowStock(
+    {
+      ...keywordFilter,
+      warehouseId: warehouseId ? Number(warehouseId) : undefined,
+    },
+    tab === "low-stock"
+  )
+  const byLotQuery = useInventoriesByLot(
+    {
+      ...byLotPaging.params,
+      warehouseId: warehouseId ? Number(warehouseId) : undefined,
+      expiringBefore: expiringBefore || undefined,
+    },
+    tab === "by-lot"
+  )
+  const lotsQuery = useLots(
+    { ...keywordFilter, ...lotsPaging.params },
+    tab === "lots"
+  )
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
@@ -229,14 +247,21 @@ function queryState({
 }
 
 function BySectionPanel() {
-  const warehouses = useSelectableWarehouses()
+  const isManager = useCurrentUser().role === "WAREHOUSE_MANAGER"
+  const allWarehouses = useWarehouses(undefined, !isManager)
+  const myWarehouses = useMyWarehouses(isManager)
+  const warehouseQuery = isManager ? myWarehouses : allWarehouses
+  const warehouses = [...(warehouseQuery.data?.items ?? [])].sort(
+    (a, b) => a.warehouseId - b.warehouseId
+  )
+  const queryClient = useQueryClient()
   const categories = useCategories()
   // 창고 상세의 구역 링크에서 넘어온 창고·구역을 초기 필터로 쓴다.
   const initialWarehouseId = useInitialParam("warehouseId")
   const initialSectionId = useInitialParam("sectionId")
   const [draft, setDraft] = useState({
     warehouseId: initialWarehouseId,
-    sectionId: initialWarehouseId ? initialSectionId : "",
+    sectionId: initialSectionId,
     categoryId: "",
     keyword: "",
   })
@@ -244,29 +269,70 @@ function BySectionPanel() {
     null
   )
 
-  const sections = useSectionsByWarehouse(
-    draft.warehouseId ? Number(draft.warehouseId) : null
+  const [forbidden, setForbidden] = useState(false)
+
+  // 필터 없는 by-section 호출은 매우 느려 창고·구역을 항상 하나씩 선택한 상태로만 호출한다.
+  const selected = warehouses.find(
+    (w) => String(w.warehouseId) === draft.warehouseId
   )
+  const warehouseId = (selected ?? warehouses[0])?.warehouseId
+  const sections = useSectionsByWarehouse(warehouseId ?? null)
+  const sectionItems = sections.data?.items ?? []
+  const sectionId = (
+    sectionItems.find((s) => String(s.sectionId) === draft.sectionId) ??
+    sectionItems[0]
+  )?.sectionId
+  const ready = warehouseId !== undefined && sectionId !== undefined
+  const notMine =
+    forbidden || (!!draft.warehouseId && warehouses.length > 0 && !selected)
+
   const filters = {
-    warehouseId: draft.warehouseId ? Number(draft.warehouseId) : undefined,
-    sectionId: draft.sectionId ? Number(draft.sectionId) : undefined,
+    warehouseId,
+    sectionId,
     categoryId: draft.categoryId ? Number(draft.categoryId) : undefined,
     keyword: draft.keyword.trim() || undefined,
   }
-  const paging = usePaging(JSON.stringify(filters))
-  const query = useInventoriesBySection({ ...filters, ...paging.params })
+  const paging = usePaging(JSON.stringify(filters), 50)
+  const query = useInventoriesBySection({ ...filters, ...paging.params }, ready)
+
+  const forbiddenError = [sections.error, query.error].find(
+    (e) => e instanceof ApiError && e.statusCode === 403
+  )
+  useEffect(() => {
+    if (!forbiddenError) return
+    setForbidden(true)
+    setDraft((d) => ({ ...d, warehouseId: "", sectionId: "" }))
+    // 담당 창고가 바뀐 경우라 창고 목록부터 다시 받는다.
+    queryClient.invalidateQueries({ queryKey: ["warehouse", "my"] })
+  }, [forbiddenError, queryClient])
+
   const items: InventorySectionSummary[] = query.data?.items ?? []
   const pageInfo = query.data?.pageInfo
   const sort = pageInfo?.sort
   const onSort = paging.toggleSort
 
-  const state = queryState({
-    isLoading: query.isLoading,
-    isError: query.isError,
-    error: query.error,
-    isEmpty: (pageInfo?.totalElements ?? items.length) === 0,
-    emptyMessage: "조건에 맞는 재고가 없습니다.",
-  })
+  // 창고 → 구역 → 재고 순서로, 아직 준비되지 않은 첫 단계의 상태를 보여 준다.
+  const step =
+    warehouseId === undefined
+      ? {
+          ...warehouseQuery,
+          isEmpty: true,
+          emptyMessage: isManager
+            ? "담당 창고가 없습니다."
+            : "등록된 창고가 없습니다.",
+        }
+      : sectionId === undefined
+        ? {
+            ...sections,
+            isEmpty: true,
+            emptyMessage: "구역이 없는 창고입니다.",
+          }
+        : {
+            ...query,
+            isEmpty: (pageInfo?.totalElements ?? items.length) === 0,
+            emptyMessage: "조건에 맞는 재고가 없습니다.",
+          }
+  const state = queryState(step)
 
   return (
     <div className="flex flex-col gap-4">
@@ -274,12 +340,12 @@ function BySectionPanel() {
         <div className="w-44">
           <Label>창고</Label>
           <Select
-            value={draft.warehouseId}
-            onChange={(e) =>
+            value={String(warehouseId ?? "")}
+            onChange={(e) => {
+              setForbidden(false)
               setDraft({ ...draft, warehouseId: e.target.value, sectionId: "" })
-            }
+            }}
           >
-            <option value="">전체</option>
             {warehouses.map((w) => (
               <option key={w.warehouseId} value={w.warehouseId}>
                 {w.warehouseName}
@@ -290,12 +356,19 @@ function BySectionPanel() {
         <div className="w-44">
           <Label>구역</Label>
           <Select
-            value={draft.sectionId}
-            disabled={!draft.warehouseId}
-            onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })}
+            value={String(sectionId ?? "")}
+            disabled={sectionId === undefined}
+            onChange={(e) => {
+              setForbidden(false)
+              // 화면에서 보이는 창고를 함께 고정해야 구역 선택이 유지된다.
+              setDraft({
+                ...draft,
+                warehouseId: String(warehouseId),
+                sectionId: e.target.value,
+              })
+            }}
           >
-            <option value="">전체</option>
-            {(sections.data?.items ?? []).map((s) => (
+            {sectionItems.map((s) => (
               <option key={s.sectionId} value={s.sectionId}>
                 {s.sectionCode} · {s.sectionName}
               </option>
@@ -326,6 +399,11 @@ function BySectionPanel() {
           </Select>
         </div>
       </div>
+      {notMine && (
+        <p role="alert" className="text-sm text-destructive">
+          담당하지 않는 창고·구역이라 첫 창고로 되돌렸습니다.
+        </p>
+      )}
       <p className="text-xs text-muted-foreground">
         카테고리는 선택한 카테고리와 정확히 일치하는 SKU만 조회됩니다(하위
         카테고리 미포함). 행을 누르면 로트별 재고를 볼 수 있습니다.
@@ -424,7 +502,7 @@ function BySectionPanel() {
           </TableBody>
         </Table>
       )}
-      {pageInfo && pageInfo.totalElements > 0 && (
+      {ready && pageInfo && pageInfo.totalElements > 0 && (
         <Pager
           pageInfo={pageInfo}
           onPage={paging.setPage}

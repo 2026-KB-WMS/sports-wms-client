@@ -12,33 +12,39 @@ import * as inventoryApi from "~/lib/api/inventory"
  */
 
 export function useInventories(
-  params?: Parameters<typeof inventoryApi.getInventories>[0]
+  params?: Parameters<typeof inventoryApi.getInventories>[0],
+  enabled = true
 ) {
   return useQuery({
     queryKey: ["inventory", "summary", params],
     queryFn: () => inventoryApi.getInventories(params),
+    enabled,
     // 페이지·정렬을 바꿀 때 목록이 로딩 문구로 바뀌어 스크롤이 위로 튀지 않도록 이전 데이터를 유지한다.
     placeholderData: keepPreviousData,
   })
 }
 
 export function useInventoriesBySection(
-  params?: Parameters<typeof inventoryApi.getInventoriesBySection>[0]
+  params?: Parameters<typeof inventoryApi.getInventoriesBySection>[0],
+  enabled = true
 ) {
   return useQuery({
     queryKey: ["inventory", "by-section", params],
     queryFn: () => inventoryApi.getInventoriesBySection(params),
+    enabled,
     // 필터를 바꿔도 이전 표를 유지해 로딩 문구로 바뀌며 스크롤이 위로 튀지 않게 한다.
     placeholderData: keepPreviousData,
   })
 }
 
 export function useInventoriesByLot(
-  params?: Parameters<typeof inventoryApi.getInventoriesByLot>[0]
+  params?: Parameters<typeof inventoryApi.getInventoriesByLot>[0],
+  enabled = true
 ) {
   return useQuery({
     queryKey: ["inventory", "by-lot", params],
     queryFn: () => inventoryApi.getInventoriesByLot(params),
+    enabled,
     // 페이지·정렬을 바꿀 때 목록이 로딩 문구로 바뀌어 스크롤이 위로 튀지 않도록 이전 데이터를 유지한다.
     placeholderData: keepPreviousData,
   })
@@ -53,11 +59,13 @@ export function useInventory(inventoryLotId: number | null) {
 }
 
 export function useLowStock(
-  params?: Parameters<typeof inventoryApi.getLowStock>[0]
+  params?: Parameters<typeof inventoryApi.getLowStock>[0],
+  enabled = true
 ) {
   return useQuery({
     queryKey: ["inventory", "low-stock", params],
     queryFn: () => inventoryApi.getLowStock(params),
+    enabled,
   })
 }
 
@@ -69,10 +77,14 @@ export function useTransactionsOf(inventoryLotId: number | null) {
   })
 }
 
-export function useLots(params?: Parameters<typeof inventoryApi.getLots>[0]) {
+export function useLots(
+  params?: Parameters<typeof inventoryApi.getLots>[0],
+  enabled = true
+) {
   return useQuery({
     queryKey: ["inventory", "lots", params],
     queryFn: () => inventoryApi.getLots(params),
+    enabled,
     // 페이지·정렬을 바꿀 때 목록이 로딩 문구로 바뀌어 스크롤이 위로 튀지 않도록 이전 데이터를 유지한다.
     placeholderData: keepPreviousData,
   })
