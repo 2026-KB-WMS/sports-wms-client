@@ -46,19 +46,19 @@ export function usePurchaseOrderLines(purchaseOrderId: number | null) {
  * 발주 화면에서 고를 수 있는 창고.
  * 본사 관리자는 전체, 창고 관리자는 본인 담당 창고만(타 창고는 서버가 403).
  */
-export function useSelectableWarehouses() {
+export function useSelectableWarehouses(enabled = true) {
   const { role } = useCurrentUser()
   const isManager = role === "WAREHOUSE_MANAGER"
 
   const all = useQuery({
     queryKey: ["warehouse", "warehouses", { isActive: true }],
     queryFn: () => warehouseApi.getWarehouses({ isActive: true }),
-    enabled: !isManager,
+    enabled: enabled && !isManager,
   })
   const mine = useQuery({
     queryKey: ["warehouse", "my"],
     queryFn: () => warehouseApi.getMyWarehouses(),
-    enabled: isManager,
+    enabled: enabled && isManager,
   })
 
   const items = (isManager ? mine.data?.items : all.data?.items) ?? []

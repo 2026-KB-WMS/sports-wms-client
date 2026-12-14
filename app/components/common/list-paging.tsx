@@ -12,13 +12,13 @@ const SIZE_OPTIONS = [10, 20, 50, 100]
  * 서버 페이지네이션·정렬 상태. `filterKey`(필터 값 직렬화)가 바뀌면 page는 1로 돌아간다.
  * 정렬은 열 클릭마다 `필드,asc` → `필드,desc` → 해제(서버 기본 정렬) 순으로 돈다.
  */
-export function usePaging(filterKey: string) {
+export function usePaging(filterKey: string, initialSize = 20) {
   const [state, setState] = useState<{
     page: number
     size: number
     sort?: string
     key: string
-  }>({ page: 1, size: 20, key: filterKey })
+  }>({ page: 1, size: initialSize, key: filterKey })
   const page = state.key === filterKey ? state.page : 1
 
   return {
