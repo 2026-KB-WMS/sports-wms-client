@@ -1,6 +1,7 @@
 import { useState } from "react"
 
 import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import { PeriodFilter, usePeriod } from "~/components/common/period-filter"
 import { LinkRow } from "~/components/common/link-row"
 import { StatusBadge } from "~/components/common/status-badge"
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card"
@@ -40,20 +41,18 @@ export function InboundPage() {
   const [status, setStatus] = useState(initialStatus)
   const [warehouseId, setWarehouseId] = useState(useInitialParam("warehouseId"))
   const [keyword, setKeyword] = useState("")
-  const [arrivedFrom, setArrivedFrom] = useState("")
-  const [arrivedTo, setArrivedTo] = useState("")
+  const period = usePeriod(92, ["ARRIVED", "INSPECTING"].includes(status))
 
   const warehouses = useSelectableWarehouses()
   const filters = {
     status: (status || undefined) as InboundStatus | undefined,
     warehouseId: warehouseId ? Number(warehouseId) : undefined,
     keyword: keyword || undefined,
-    // 양 끝 포함 조건이라 종료일은 그날 마지막 시각으로 보낸다.
-    arrivedFrom: arrivedFrom ? `${arrivedFrom}T00:00:00` : undefined,
-    arrivedTo: arrivedTo ? `${arrivedTo}T23:59:59` : undefined,
+    arrivedFrom: period.from,
+    arrivedTo: period.to,
   }
   const paging = usePaging(JSON.stringify(filters))
-  const query = useInbounds({ ...filters, ...paging.params })
+  const query = useInbounds({ ...filters, ...paging.params }, !period.error)
   const inbounds = query.data?.items ?? []
   const pageInfo = query.data?.pageInfo
 
@@ -110,50 +109,37 @@ export function InboundPage() {
                 ))}
               </Select>
             </div>
-            <div>
-              <Label htmlFor="inbound-from">도착일 (시작)</Label>
-              <Input
-                id="inbound-from"
-                type="date"
-                value={arrivedFrom}
-                onChange={(e) => setArrivedFrom(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="inbound-to">도착일 (끝)</Label>
-              <Input
-                id="inbound-to"
-                type="date"
-                value={arrivedTo}
-                onChange={(e) => setArrivedTo(e.target.value)}
-              />
-            </div>
+            <PeriodFilter id="inbound" name="도착일" period={period} />
           </div>
         </CardHeader>
         <CardContent>
-          {query.isLoading && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              불러오는 중...
-            </p>
-          )}
-          {query.isError && (
-            <p className="py-8 text-center text-sm text-destructive">
-              {getErrorMessage(query.error, "목록을 불러오지 못했습니다.")}
-            </p>
-          )}
-          {!query.isLoading && !query.isError && (
-            <InboundTable
-              inbounds={inbounds}
-              sort={pageInfo?.sort}
-              onSort={paging.toggleSort}
-            />
-          )}
-          {pageInfo && pageInfo.totalElements > 0 && (
-            <Pager
-              pageInfo={pageInfo}
-              onPage={paging.setPage}
-              onSize={paging.setSize}
-            />
+          {!period.error && (
+            <>
+              {query.isLoading && (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  불러오는 중...
+                </p>
+              )}
+              {query.isError && (
+                <p className="py-8 text-center text-sm text-destructive">
+                  {getErrorMessage(query.error, "목록을 불러오지 못했습니다.")}
+                </p>
+              )}
+              {!query.isLoading && !query.isError && (
+                <InboundTable
+                  inbounds={inbounds}
+                  sort={pageInfo?.sort}
+                  onSort={paging.toggleSort}
+                />
+              )}
+              {pageInfo && pageInfo.totalElements > 0 && (
+                <Pager
+                  pageInfo={pageInfo}
+                  onPage={paging.setPage}
+                  onSize={paging.setSize}
+                />
+              )}
+            </>
           )}
         </CardContent>
       </Card>

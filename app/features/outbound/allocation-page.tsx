@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
 import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import { PeriodFilter, usePeriod } from "~/components/common/period-filter"
 import { ReasonDialog } from "~/components/common/reason-dialog"
 import { StatusBadge } from "~/components/common/status-badge"
 import { Button } from "~/components/ui/button"
@@ -40,6 +41,10 @@ export function AllocationPage() {
   const [status, setStatus] = useState("")
   const [warehouseId, setWarehouseId] = useState("")
   const [keyword, setKeyword] = useState("")
+  const period = usePeriod(
+    92,
+    !!storeOrderId || ["ALLOCATED", "PICKED"].includes(status)
+  )
   const [releasing, setReleasing] = useState<Allocation | null>(null)
   const release = useReleaseAllocation()
 
@@ -49,9 +54,11 @@ export function AllocationPage() {
     status: (status || undefined) as AllocationStatus | undefined,
     warehouseId: warehouseId ? Number(warehouseId) : undefined,
     keyword: keyword || undefined,
+    allocatedFrom: period.from,
+    allocatedTo: period.to,
   }
   const paging = usePaging(JSON.stringify(filters))
-  const query = useAllocations({ ...filters, ...paging.params })
+  const query = useAllocations({ ...filters, ...paging.params }, !period.error)
   const allocations = query.data?.items ?? []
   const pageInfo = query.data?.pageInfo
 
@@ -122,38 +129,43 @@ export function AllocationPage() {
                 ))}
               </Select>
             </div>
+            <PeriodFilter id="alloc" name="할당일" period={period} />
           </div>
         </CardHeader>
         <CardContent>
-          {query.isLoading && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              불러오는 중...
-            </p>
-          )}
-          {query.isError && (
-            <p className="py-8 text-center text-sm text-destructive">
-              {getErrorMessage(query.error, "목록을 불러오지 못했습니다.")}
-            </p>
-          )}
-          {!query.isLoading && !query.isError && (
-            <AllocationTable
-              allocations={allocations}
-              sort={pageInfo?.sort}
-              onSort={paging.toggleSort}
-              warehouses={warehouses}
-              canRelease={role === "WAREHOUSE_MANAGER"}
-              onRelease={(a) => {
-                release.reset()
-                setReleasing(a)
-              }}
-            />
-          )}
-          {pageInfo && pageInfo.totalElements > 0 && (
-            <Pager
-              pageInfo={pageInfo}
-              onPage={paging.setPage}
-              onSize={paging.setSize}
-            />
+          {!period.error && (
+            <>
+              {query.isLoading && (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  불러오는 중...
+                </p>
+              )}
+              {query.isError && (
+                <p className="py-8 text-center text-sm text-destructive">
+                  {getErrorMessage(query.error, "목록을 불러오지 못했습니다.")}
+                </p>
+              )}
+              {!query.isLoading && !query.isError && (
+                <AllocationTable
+                  allocations={allocations}
+                  sort={pageInfo?.sort}
+                  onSort={paging.toggleSort}
+                  warehouses={warehouses}
+                  canRelease={role === "WAREHOUSE_MANAGER"}
+                  onRelease={(a) => {
+                    release.reset()
+                    setReleasing(a)
+                  }}
+                />
+              )}
+              {pageInfo && pageInfo.totalElements > 0 && (
+                <Pager
+                  pageInfo={pageInfo}
+                  onPage={paging.setPage}
+                  onSize={paging.setSize}
+                />
+              )}
+            </>
           )}
         </CardContent>
       </Card>

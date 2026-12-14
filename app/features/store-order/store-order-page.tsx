@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Plus } from "lucide-react"
 
 import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import { PeriodFilter, usePeriod } from "~/components/common/period-filter"
 import { LinkRow } from "~/components/common/link-row"
 import { StatusBadge } from "~/components/common/status-badge"
 import { Button } from "~/components/ui/button"
@@ -60,8 +61,10 @@ export function StoreOrderPage() {
   const [storeId, setStoreId] = useState("")
   const [warehouseId, setWarehouseId] = useState("")
   const [keyword, setKeyword] = useState("")
-  const [requestedFrom, setRequestedFrom] = useState("")
-  const [requestedTo, setRequestedTo] = useState("")
+  const period = usePeriod(
+    92,
+    ["REQUESTED", "APPROVED", "ASSIGNED", "ON_HOLD"].includes(status)
+  )
   const [showForm, setShowForm] = useState(false)
 
   const myStores = useMyStores(isOwner).data?.items ?? []
@@ -84,12 +87,14 @@ export function StoreOrderPage() {
     storeId: scopedStoreId ? Number(scopedStoreId) : undefined,
     warehouseId: warehouseId ? Number(warehouseId) : undefined,
     keyword: keyword || undefined,
-    // 양 끝 포함 조건이라 종료일은 그날 마지막 시각으로 보낸다.
-    requestedFrom: requestedFrom ? `${requestedFrom}T00:00:00` : undefined,
-    requestedTo: requestedTo ? `${requestedTo}T23:59:59` : undefined,
+    requestedFrom: period.from,
+    requestedTo: period.to,
   }
   const paging = usePaging(JSON.stringify(filters))
-  const query = useStoreOrders({ ...filters, ...paging.params }, scopeReady)
+  const query = useStoreOrders(
+    { ...filters, ...paging.params },
+    scopeReady && !period.error
+  )
   const orders = query.data?.items ?? []
   const pageInfo = query.data?.pageInfo
 
@@ -173,56 +178,45 @@ export function StoreOrderPage() {
                 ))}
               </Select>
             </div>
-            <div>
-              <Label htmlFor="so-from">요청일 (시작)</Label>
-              <Input
-                id="so-from"
-                type="date"
-                value={requestedFrom}
-                onChange={(e) => setRequestedFrom(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="so-to">요청일 (끝)</Label>
-              <Input
-                id="so-to"
-                type="date"
-                value={requestedTo}
-                onChange={(e) => setRequestedTo(e.target.value)}
-              />
-            </div>
+            <PeriodFilter id="so" name="요청일" period={period} />
           </div>
         </CardHeader>
         <CardContent>
-          {!scopeReady && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {isOwner ? "배정된 지점이 없습니다." : "배정된 창고가 없습니다."}
-            </p>
-          )}
-          {scopeReady && query.isLoading && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              불러오는 중...
-            </p>
-          )}
-          {scopeReady && query.isError && (
-            <p className="py-8 text-center text-sm text-destructive">
-              {getErrorMessage(query.error, "목록을 불러오지 못했습니다.")}
-            </p>
-          )}
-          {scopeReady && !query.isLoading && !query.isError && (
-            <StoreOrderTable
-              orders={orders}
-              showProgress={isOwner}
-              sort={pageInfo?.sort}
-              onSort={paging.toggleSort}
-            />
-          )}
-          {scopeReady && pageInfo && pageInfo.totalElements > 0 && (
-            <Pager
-              pageInfo={pageInfo}
-              onPage={paging.setPage}
-              onSize={paging.setSize}
-            />
+          {!period.error && (
+            <>
+              {!scopeReady && (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  {isOwner
+                    ? "배정된 지점이 없습니다."
+                    : "배정된 창고가 없습니다."}
+                </p>
+              )}
+              {scopeReady && query.isLoading && (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  불러오는 중...
+                </p>
+              )}
+              {scopeReady && query.isError && (
+                <p className="py-8 text-center text-sm text-destructive">
+                  {getErrorMessage(query.error, "목록을 불러오지 못했습니다.")}
+                </p>
+              )}
+              {scopeReady && !query.isLoading && !query.isError && (
+                <StoreOrderTable
+                  orders={orders}
+                  showProgress={isOwner}
+                  sort={pageInfo?.sort}
+                  onSort={paging.toggleSort}
+                />
+              )}
+              {scopeReady && pageInfo && pageInfo.totalElements > 0 && (
+                <Pager
+                  pageInfo={pageInfo}
+                  onPage={paging.setPage}
+                  onSize={paging.setSize}
+                />
+              )}
+            </>
           )}
         </CardContent>
       </Card>

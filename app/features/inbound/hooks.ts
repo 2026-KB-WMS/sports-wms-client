@@ -14,11 +14,13 @@ import { useCurrentUser } from "~/lib/current-user"
  */
 
 export function useInbounds(
-  params?: Parameters<typeof inboundApi.getInbounds>[0]
+  params?: Parameters<typeof inboundApi.getInbounds>[0],
+  enabled = true
 ) {
   return useQuery({
     queryKey: ["inbound", "list", params],
     queryFn: () => inboundApi.getInbounds(params),
+    enabled,
     // 페이지·정렬을 바꿀 때 목록이 로딩 문구로 바뀌어 스크롤이 위로 튀지 않도록 이전 데이터를 유지한다.
     placeholderData: keepPreviousData,
   })
@@ -89,11 +91,8 @@ export function useInspectInbound() {
 export function useCompleteInbound() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({
-      inboundId,
-    }: {
-      inboundId: number
-    }) => inboundApi.completeInbound(inboundId),
+    mutationFn: ({ inboundId }: { inboundId: number }) =>
+      inboundApi.completeInbound(inboundId),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["inbound"] })
       // 완료 시 재고·구역 사용량·발주 항목 수량이 바뀐다.

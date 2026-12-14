@@ -183,7 +183,7 @@ export function HqHome() {
                 label="입고 진행중 (현재)"
                 flow={data.inbound.inProgress}
                 hint="검수 중"
-                to="/inbounds"
+                to="/inbounds?status=INSPECTING"
               />
               <FlowCard
                 label="출고 진행중 (현재)"

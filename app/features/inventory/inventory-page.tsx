@@ -57,10 +57,12 @@ import {
   useLots,
   useLowStock,
 } from "./hooks"
+import { TransactionPanel } from "./transaction-panel"
 
 type Paging = ReturnType<typeof usePaging>
 
-type Tab = "by-section" | "summary" | "low-stock" | "by-lot" | "lots"
+type Tab =
+  "by-section" | "summary" | "low-stock" | "by-lot" | "lots" | "transactions"
 
 const tabs: { key: Tab; label: string }[] = [
   { key: "by-section", label: "구역별 재고" },
@@ -68,6 +70,7 @@ const tabs: { key: Tab; label: string }[] = [
   { key: "low-stock", label: "재고 부족" },
   { key: "by-lot", label: "로트별 재고" },
   { key: "lots", label: "로트 마스터" },
+  { key: "transactions", label: "재고 이력" },
 ]
 
 export function InventoryPage() {
@@ -157,7 +160,7 @@ export function InventoryPage() {
             </div>
           </div>
         )}
-        {tab !== "by-section" && tab !== "by-lot" && (
+        {(tab === "summary" || tab === "low-stock" || tab === "lots") && (
           <div className={tab === "low-stock" ? "w-56" : "ml-auto w-56"}>
             <Input
               placeholder="SKU 검색"
@@ -184,6 +187,7 @@ export function InventoryPage() {
         </CardHeader>
         <CardContent>
           {tab === "by-section" && <BySectionPanel />}
+          {tab === "transactions" && <TransactionPanel />}
           {tab === "summary" && (
             <SummaryTable query={summaryQuery} paging={summaryPaging} />
           )}

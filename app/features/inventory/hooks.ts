@@ -69,6 +69,18 @@ export function useLowStock(
   })
 }
 
+export function useTransactions(
+  params?: Parameters<typeof inventoryApi.getTransactions>[0],
+  enabled = true
+) {
+  return useQuery({
+    queryKey: ["inventory", "transactions", "list", params],
+    queryFn: () => inventoryApi.getTransactions(params),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+}
+
 export function useTransactionsOf(inventoryLotId: number | null) {
   return useQuery({
     queryKey: ["inventory", "transactions", inventoryLotId],
