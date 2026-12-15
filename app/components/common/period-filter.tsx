@@ -87,7 +87,7 @@ export function PeriodFilter({
           />
         </div>
       ))}
-      <Button variant="ghost" size="sm" onClick={reset}>
+      <Button variant="outline" size="sm" onClick={reset}>
         {exempt ? "기간 해제" : "최근 7일"}
       </Button>
       {error ? (

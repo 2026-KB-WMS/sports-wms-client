@@ -67,9 +67,9 @@ type Tab =
 const tabs: { key: Tab; label: string }[] = [
   { key: "summary", label: "전체 재고" },
   { key: "by-section", label: "구역별 재고" },
-  { key: "low-stock", label: "재고 부족" },
   { key: "by-lot", label: "로트별 재고" },
   { key: "lots", label: "로트 마스터" },
+  { key: "low-stock", label: "재고 부족" },
   { key: "transactions", label: "재고 이력" },
 ]
 
@@ -85,9 +85,13 @@ export function InventoryPage() {
   const [expiringBefore, setExpiringBefore] = useState(
     useInitialParam("expiringBefore")
   )
-  const warehouses = useSelectableWarehouses(
-    tab === "low-stock" || tab === "by-lot"
-  )
+  const warehouses = useSelectableWarehouses(tab === "by-lot")
+  // 재고 부족은 창고가 필수라 고른 값이 없으면 접근 가능한 첫 창고를 쓴다.
+  const lowStock = useDefaultWarehouses(tab === "low-stock")
+  const lowStockWarehouseId = (
+    lowStock.warehouses.find((w) => String(w.warehouseId) === warehouseId) ??
+    lowStock.warehouses[0]
+  )?.warehouseId
   const [adjustTarget, setAdjustTarget] = useState<InventoryLotView | null>(
     null
   )
@@ -96,6 +100,7 @@ export function InventoryPage() {
   const summaryPaging = usePaging(JSON.stringify(keywordFilter))
   const lotsPaging = usePaging(JSON.stringify(keywordFilter))
   const byLotPaging = usePaging(`${warehouseId}|${expiringBefore}`)
+  const lowStockPaging = usePaging(`${lowStockWarehouseId}|${keyword}`)
   // 목록은 필터 없이 부르면 느려 보이는 탭의 것만 호출한다. 한 번 부른 탭은 캐시를 쓴다.
   const summaryQuery = useInventories(
     { ...keywordFilter, ...summaryPaging.params },
@@ -104,9 +109,10 @@ export function InventoryPage() {
   const lowStockQuery = useLowStock(
     {
       ...keywordFilter,
-      warehouseId: warehouseId ? Number(warehouseId) : undefined,
+      ...lowStockPaging.params,
+      warehouseId: lowStockWarehouseId,
     },
-    tab === "low-stock"
+    tab === "low-stock" && lowStockWarehouseId !== undefined
   )
   const byLotQuery = useInventoriesByLot(
     {
@@ -134,41 +140,6 @@ export function InventoryPage() {
             {t.label}
           </Button>
         ))}
-        {(tab === "low-stock" || tab === "by-lot") && (
-          <div className="ml-auto flex items-center gap-2">
-            {tab === "by-lot" && expiringBefore && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setExpiringBefore("")}
-              >
-                유통기한 {expiringBefore}까지 ✕
-              </Button>
-            )}
-            <div className="w-44">
-              <Select
-                value={warehouseId}
-                onChange={(e) => setWarehouseId(e.target.value)}
-              >
-                <option value="">전체 창고</option>
-                {warehouses.map((w) => (
-                  <option key={w.warehouseId} value={w.warehouseId}>
-                    {w.warehouseName}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          </div>
-        )}
-        {(tab === "summary" || tab === "low-stock" || tab === "lots") && (
-          <div className={tab === "low-stock" ? "w-56" : "ml-auto w-56"}>
-            <Input
-              placeholder="SKU 검색"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-            />
-          </div>
-        )}
       </div>
 
       {adjustTarget && (
@@ -185,13 +156,69 @@ export function InventoryPage() {
         <CardHeader>
           <CardTitle>{tabs.find((t) => t.key === tab)?.label}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
+          {tab !== "by-section" && tab !== "transactions" && (
+            <div className="flex flex-wrap items-end gap-2">
+              {(tab === "low-stock" || tab === "by-lot") && (
+                <div className="w-44">
+                  <Label>창고</Label>
+                  <Select
+                    value={
+                      tab === "low-stock"
+                        ? String(lowStockWarehouseId ?? "")
+                        : warehouseId
+                    }
+                    onChange={(e) => setWarehouseId(e.target.value)}
+                  >
+                    {tab === "by-lot" && <option value="">전체 창고</option>}
+                    {(tab === "low-stock"
+                      ? lowStock.warehouses
+                      : warehouses
+                    ).map((w) => (
+                      <option key={w.warehouseId} value={w.warehouseId}>
+                        {w.warehouseName}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+              {(tab === "summary" || tab === "low-stock" || tab === "lots") && (
+                <div className="w-56">
+                  <Label htmlFor="inventory-keyword">검색</Label>
+                  <Input
+                    id="inventory-keyword"
+                    placeholder="SKU 검색"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                  />
+                </div>
+              )}
+              {tab === "by-lot" && expiringBefore && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setExpiringBefore("")}
+                >
+                  유통기한 {expiringBefore}까지 ✕
+                </Button>
+              )}
+            </div>
+          )}
           {tab === "by-section" && <BySectionPanel />}
           {tab === "transactions" && <TransactionPanel />}
           {tab === "summary" && (
             <SummaryTable query={summaryQuery} paging={summaryPaging} />
           )}
-          {tab === "low-stock" && <LowStockTable query={lowStockQuery} />}
+          {tab === "low-stock" &&
+            (lowStockWarehouseId === undefined ? (
+              queryState({
+                ...lowStock.query,
+                isEmpty: true,
+                emptyMessage: lowStock.emptyMessage,
+              })
+            ) : (
+              <LowStockTable query={lowStockQuery} paging={lowStockPaging} />
+            ))}
           {tab === "by-lot" && (
             <ByLotTable
               query={byLotQuery}
@@ -250,14 +277,27 @@ function queryState({
   return null
 }
 
-function BySectionPanel() {
+/** 접근 가능한 창고(본사는 전체, 창고 관리자는 담당)를 ID 순으로. 첫 번째가 기본 선택이다. */
+function useDefaultWarehouses(enabled = true) {
   const isManager = useCurrentUser().role === "WAREHOUSE_MANAGER"
-  const allWarehouses = useWarehouses(undefined, !isManager)
-  const myWarehouses = useMyWarehouses(isManager)
-  const warehouseQuery = isManager ? myWarehouses : allWarehouses
-  const warehouses = [...(warehouseQuery.data?.items ?? [])].sort(
+  const all = useWarehouses(undefined, enabled && !isManager)
+  const mine = useMyWarehouses(enabled && isManager)
+  const query = isManager ? mine : all
+  const warehouses = [...(query.data?.items ?? [])].sort(
     (a, b) => a.warehouseId - b.warehouseId
   )
+  const emptyMessage = isManager
+    ? "담당 창고가 없습니다."
+    : "등록된 창고가 없습니다."
+  return { query, warehouses, emptyMessage }
+}
+
+function BySectionPanel() {
+  const {
+    query: warehouseQuery,
+    warehouses,
+    emptyMessage: noWarehouseMessage,
+  } = useDefaultWarehouses()
   const queryClient = useQueryClient()
   const categories = useCategories()
   // 창고 상세의 구역 링크에서 넘어온 창고·구역을 초기 필터로 쓴다.
@@ -321,9 +361,7 @@ function BySectionPanel() {
       ? {
           ...warehouseQuery,
           isEmpty: true,
-          emptyMessage: isManager
-            ? "담당 창고가 없습니다."
-            : "등록된 창고가 없습니다.",
+          emptyMessage: noWarehouseMessage,
         }
       : sectionId === undefined
         ? {
@@ -700,53 +738,94 @@ function SummaryTable({
   )
 }
 
-function LowStockTable({ query }: { query: ReturnType<typeof useLowStock> }) {
+function LowStockTable({
+  query,
+  paging,
+}: {
+  query: ReturnType<typeof useLowStock>
+  paging: Paging
+}) {
   const items: LowStockItem[] = query.data?.items ?? []
+  const pageInfo = query.data?.pageInfo
+  const sort = pageInfo?.sort
+  const onSort = paging.toggleSort
   const state = queryState({
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,
-    isEmpty: items.length === 0,
+    isEmpty: (pageInfo?.totalElements ?? items.length) === 0,
     emptyMessage: "재고 부족 품목이 없습니다.",
   })
   if (state) return state
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>SKU</TableHead>
-          <TableHead>단위</TableHead>
-          <TableHead className="text-right">안전 재고</TableHead>
-          <TableHead className="text-right">가용 수량</TableHead>
-          <TableHead className="text-right">부족 수량</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {items.map((item) => (
-          <TableRow key={item.skuId}>
-            <TableCell className="font-medium">
-              <span className="block font-mono text-xs font-normal text-muted-foreground">
-                {item.skuCode}
-              </span>
-              {item.skuName}
-            </TableCell>
-            <TableCell className="text-muted-foreground">
-              {item.unit ?? "-"}
-            </TableCell>
-            <TableCell className="text-right">
-              {item.safetyStockQuantity}
-            </TableCell>
-            <TableCell className="text-right">
-              {item.availableQuantity}
-            </TableCell>
-            <TableCell className="text-right">
-              <Badge variant="destructive">{item.shortageQuantity}</Badge>
-            </TableCell>
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <SortableHead field="skuCode" sort={sort} onSort={onSort}>
+              SKU
+            </SortableHead>
+            <TableHead>단위</TableHead>
+            <SortableHead
+              field="safetyStockQuantity"
+              sort={sort}
+              onSort={onSort}
+              className="text-right"
+            >
+              안전 재고
+            </SortableHead>
+            <SortableHead
+              field="availableQuantity"
+              sort={sort}
+              onSort={onSort}
+              className="text-right"
+            >
+              가용 수량
+            </SortableHead>
+            <SortableHead
+              field="shortageQuantity"
+              sort={sort}
+              onSort={onSort}
+              className="text-right"
+            >
+              부족 수량
+            </SortableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {items.map((item) => (
+            <TableRow key={item.skuId}>
+              <TableCell className="font-medium">
+                <span className="block font-mono text-xs font-normal text-muted-foreground">
+                  {item.skuCode}
+                </span>
+                {item.skuName}
+              </TableCell>
+              <TableCell className="text-muted-foreground">
+                {item.unit ?? "-"}
+              </TableCell>
+              <TableCell className="text-right">
+                {item.safetyStockQuantity}
+              </TableCell>
+              <TableCell className="text-right">
+                {item.availableQuantity}
+              </TableCell>
+              <TableCell className="text-right">
+                <Badge variant="destructive">{item.shortageQuantity}</Badge>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {pageInfo && pageInfo.totalElements > 0 && (
+        <Pager
+          pageInfo={pageInfo}
+          onPage={paging.setPage}
+          onSize={paging.setSize}
+        />
+      )}
+    </>
   )
 }
 

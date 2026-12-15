@@ -1,5 +1,5 @@
 import { apiClient } from "./client"
-import type { ListData, PagedData, PageParams } from "./types"
+import type { PagedData, PageParams } from "./types"
 
 /**
  * 재고 도메인 (Inventory / Lot / Transaction) API.
@@ -144,11 +144,13 @@ export interface LowStockItem {
   shortageQuantity: number
 }
 
-export function getLowStock(params?: {
-  warehouseId?: number
-  keyword?: string
-}) {
-  return apiClient.get<ListData<LowStockItem>>("/api/v1/inventory/low-stock", {
+export function getLowStock(
+  params?: PageParams & {
+    warehouseId?: number
+    keyword?: string
+  }
+) {
+  return apiClient.get<PagedData<LowStockItem>>("/api/v1/inventory/low-stock", {
     query: params,
   })
 }
