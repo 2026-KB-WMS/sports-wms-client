@@ -29,7 +29,7 @@ export function TransactionPanel() {
   const warehouses = useSelectableWarehouses()
   const [warehouseId, setWarehouseId] = useState("")
   const [type, setType] = useState("")
-  const period = usePeriod(7)
+  const period = usePeriod(30)
 
   const filters = {
     warehouseId: warehouseId ? Number(warehouseId) : undefined,
@@ -85,7 +85,12 @@ export function TransactionPanel() {
             ))}
           </Select>
         </div>
-        <PeriodFilter id="tx" name="발생일" period={period} />
+        <PeriodFilter
+          id="tx"
+          name="발생일"
+          period={period}
+          presets={[7, 15, 30]}
+        />
       </div>
       {!period.error &&
         (message ? (

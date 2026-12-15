@@ -16,12 +16,14 @@ const pad = (n: number) => String(n).padStart(2, "0")
 const toDay = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
-/** 오늘을 포함한 최근 7일. */
-export function recentWeek(today = new Date()): Period {
+/** 오늘을 포함한 최근 N일. */
+export function recentDays(days: number, today = new Date()): Period {
   const from = new Date(today)
-  from.setDate(from.getDate() - 6)
+  from.setDate(from.getDate() - (days - 1))
   return { unit: "day", from: toDay(from), to: toDay(today) }
 }
+
+export const recentWeek = (today = new Date()) => recentDays(7, today)
 
 export function periodStart({ unit, from }: Period) {
   if (!from) return undefined
