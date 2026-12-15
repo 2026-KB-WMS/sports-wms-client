@@ -9,6 +9,7 @@ import {
   periodEnd,
   periodError,
   periodStart,
+  recentDays,
   recentWeek,
   type Period,
   type PeriodUnit,
@@ -47,10 +48,13 @@ export function PeriodFilter({
   id,
   name,
   period,
+  presets,
 }: {
   id: string
   name: string
   period: ReturnType<typeof usePeriod>
+  /** 최근 N일 바로가기(일). 없으면 최근 7일(또는 기간 해제) 버튼 하나만 둔다. */
+  presets?: number[]
 }) {
   const { value, maxDays, exempt, error, set, reset } = period
   // 상한이 한 달보다 짧으면 월 단위는 고를 수 없다.
@@ -87,9 +91,22 @@ export function PeriodFilter({
           />
         </div>
       ))}
-      <Button variant="outline" size="sm" onClick={reset}>
-        {exempt ? "기간 해제" : "최근 7일"}
-      </Button>
+      {presets ? (
+        presets.map((days) => (
+          <Button
+            key={days}
+            variant="outline"
+            size="sm"
+            onClick={() => set(recentDays(days))}
+          >
+            최근 {days}일
+          </Button>
+        ))
+      ) : (
+        <Button variant="outline" size="sm" onClick={reset}>
+          {exempt ? "기간 해제" : "최근 7일"}
+        </Button>
+      )}
       {error ? (
         <p role="alert" className="w-full text-sm text-destructive">
           {error}
