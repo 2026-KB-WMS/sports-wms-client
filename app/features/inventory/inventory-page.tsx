@@ -187,7 +187,7 @@ export function InventoryPage() {
                   <Label htmlFor="inventory-keyword">검색</Label>
                   <Input
                     id="inventory-keyword"
-                    placeholder="SKU 검색"
+                    placeholder={tab === "lots" ? "로트 검색" : "SKU 검색"}
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                   />
@@ -1015,9 +1015,7 @@ function LotsTable({
             <SortableHead field="lotNumber" sort={sort} onSort={onSort}>
               로트 번호
             </SortableHead>
-            <SortableHead field="skuCode" sort={sort} onSort={onSort}>
-              SKU
-            </SortableHead>
+            <TableHead>SKU</TableHead>
             <TableHead>제조일</TableHead>
             <SortableHead field="expiryDate" sort={sort} onSort={onSort}>
               유효기한
