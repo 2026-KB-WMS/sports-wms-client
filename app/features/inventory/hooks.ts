@@ -66,6 +66,12 @@ export function useLowStock(
     queryKey: ["inventory", "low-stock", params],
     queryFn: () => inventoryApi.getLowStock(params),
     enabled,
+    // 페이지·정렬·검색을 바꿀 때만 이전 목록을 유지한다. 창고가 바뀌면 다른 창고의 수량이 남지 않게 비운다.
+    placeholderData: (previous, previousQuery) =>
+      (previousQuery?.queryKey[2] as typeof params)?.warehouseId ===
+      params?.warehouseId
+        ? previous
+        : undefined,
   })
 }
 
