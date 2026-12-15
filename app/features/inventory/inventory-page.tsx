@@ -65,8 +65,8 @@ type Tab =
   "by-section" | "summary" | "low-stock" | "by-lot" | "lots" | "transactions"
 
 const tabs: { key: Tab; label: string }[] = [
-  { key: "by-section", label: "구역별 재고" },
   { key: "summary", label: "전체 재고" },
+  { key: "by-section", label: "구역별 재고" },
   { key: "low-stock", label: "재고 부족" },
   { key: "by-lot", label: "로트별 재고" },
   { key: "lots", label: "로트 마스터" },
@@ -78,7 +78,7 @@ export function InventoryPage() {
     "tab",
     tabs.map((t) => t.key)
   )
-  const [tab, setTab] = useState<Tab>((initialTab || "by-section") as Tab)
+  const [tab, setTab] = useState<Tab>((initialTab || "summary") as Tab)
   const [keyword, setKeyword] = useState("")
   // 대시보드에서 넘어온 창고·유통기한 조건. 재고 부족·로트별 탭에 적용한다.
   const [warehouseId, setWarehouseId] = useState(useInitialParam("warehouseId"))
