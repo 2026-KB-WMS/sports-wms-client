@@ -1,5 +1,5 @@
 import { apiClient } from "./client"
-import type { CursorData, CursorParams, PageParams, PagedData } from "./types"
+import type { CursorData, CursorParams } from "./types"
 
 /**
  * 출고(Outbound)·재고 할당(StockAllocation) API.
@@ -66,7 +66,7 @@ export interface AllocationDetail {
 }
 
 export function getAllocations(
-  params?: PageParams & {
+  params?: CursorParams & {
     storeOrderId?: number
     warehouseId?: number
     skuId?: number
@@ -76,7 +76,7 @@ export function getAllocations(
     allocatedTo?: string
   }
 ) {
-  return apiClient.get<PagedData<Allocation>>("/api/v1/allocations", {
+  return apiClient.get<CursorData<Allocation>>("/api/v1/allocations", {
     query: params,
   })
 }
