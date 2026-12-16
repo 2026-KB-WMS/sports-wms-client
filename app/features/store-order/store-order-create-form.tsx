@@ -234,12 +234,11 @@ function LineEditor({
           항목 추가
         </Button>
       </div>
-      {skusQuery.data &&
-        skusQuery.data.pageInfo.totalElements > skus.length && (
-          <p className="text-xs text-muted-foreground">
-            SKU가 많아 일부만 표시됩니다. 검색어로 좁혀 주세요.
-          </p>
-        )}
+      {skusQuery.data?.cursorInfo.hasNext && (
+        <p className="text-xs text-muted-foreground">
+          SKU가 많아 일부만 표시됩니다. 검색어로 좁혀 주세요.
+        </p>
+      )}
       {alreadyAdded && (
         <p className="text-sm text-destructive">이미 추가한 SKU입니다.</p>
       )}
