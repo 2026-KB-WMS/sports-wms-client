@@ -1,7 +1,11 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 
-import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import {
+  CursorPager,
+  SortableHead,
+  useCursorPaging,
+} from "~/components/common/list-paging"
 import { PeriodFilter, usePeriod } from "~/components/common/period-filter"
 import { LinkRow } from "~/components/common/link-row"
 import { StatusBadge } from "~/components/common/status-badge"
@@ -63,13 +67,13 @@ export function PurchaseOrderPage() {
     createdFrom: period.from,
     createdTo: period.to,
   }
-  const paging = usePaging(JSON.stringify(filters))
+  const paging = useCursorPaging(JSON.stringify(filters))
   const query = usePurchaseOrders(
     { ...filters, ...paging.params },
     !period.error
   )
   const orders = query.data?.items ?? []
-  const pageInfo = query.data?.pageInfo
+  const cursorInfo = query.data?.cursorInfo
 
   if (role === "STORE_OWNER") {
     return (
@@ -171,14 +175,14 @@ export function PurchaseOrderPage() {
               {!query.isLoading && !query.isError && (
                 <PurchaseOrderTable
                   orders={orders}
-                  sort={pageInfo?.sort}
+                  sort={cursorInfo?.sort}
                   onSort={paging.toggleSort}
                 />
               )}
-              {pageInfo && pageInfo.totalElements > 0 && (
-                <Pager
-                  pageInfo={pageInfo}
-                  onPage={paging.setPage}
+              {cursorInfo && (orders.length > 0 || cursorInfo.hasPrev) && (
+                <CursorPager
+                  cursorInfo={cursorInfo}
+                  onCursor={paging.setCursor}
                   onSize={paging.setSize}
                 />
               )}
