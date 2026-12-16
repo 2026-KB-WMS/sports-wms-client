@@ -34,6 +34,7 @@ API 계약 본문은 wms-server의 `docs/api/*.md`가 기준이다([README](../R
 - 전체 재고 `/inventory` (서버 #417)
 - 구역별 재고 `/inventory/by-section` (서버 #419)
 - 지점 발주 `/orders`, `/orders/my` (서버 #421)
+- 창고 발주 `/purchase-orders` (서버 #423)
 
 ## 3. 화면 처리 원칙
 

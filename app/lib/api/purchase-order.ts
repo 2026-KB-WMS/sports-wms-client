@@ -1,5 +1,5 @@
 import { apiClient } from "./client"
-import type { PagedData, PageParams } from "./types"
+import type { CursorData, CursorParams } from "./types"
 
 /**
  * 창고 발주 요청 API. 지점 발주(`/orders`)와 구분한다.
@@ -92,7 +92,7 @@ export interface PurchaseOrderCreateInput {
 }
 
 export function getPurchaseOrders(
-  params?: PageParams & {
+  params?: CursorParams & {
     status?: PurchaseOrderStatus
     warehouseId?: number
     supplierId?: number
@@ -101,7 +101,7 @@ export function getPurchaseOrders(
     createdTo?: string
   }
 ) {
-  return apiClient.get<PagedData<PurchaseOrderListItem>>(
+  return apiClient.get<CursorData<PurchaseOrderListItem>>(
     "/api/v1/purchase-orders",
     { query: params }
   )
