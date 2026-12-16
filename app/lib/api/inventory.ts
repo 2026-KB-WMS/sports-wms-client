@@ -145,14 +145,17 @@ export interface LowStockItem {
 }
 
 export function getLowStock(
-  params?: PageParams & {
+  params?: CursorParams & {
     warehouseId?: number
     keyword?: string
   }
 ) {
-  return apiClient.get<PagedData<LowStockItem>>("/api/v1/inventory/low-stock", {
-    query: params,
-  })
+  return apiClient.get<CursorData<LowStockItem>>(
+    "/api/v1/inventory/low-stock",
+    {
+      query: params,
+    }
+  )
 }
 
 // ── 재고 트랜잭션 ──────────────────────────────────────────────
