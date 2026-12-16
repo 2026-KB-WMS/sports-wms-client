@@ -33,6 +33,7 @@ API 계약 본문은 wms-server의 `docs/api/*.md`가 기준이다([README](../R
 - SKU `/products/skus` (서버 #415). 발주 등록 폼의 SKU 후보는 첫 100건만 보이고, 다음 페이지가 있으면 검색어로 좁히라고 안내한다
 - 전체 재고 `/inventory` (서버 #417)
 - 구역별 재고 `/inventory/by-section` (서버 #419)
+- 지점 발주 `/orders`, `/orders/my` (서버 #421)
 
 ## 3. 화면 처리 원칙
 

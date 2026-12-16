@@ -1,7 +1,11 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 
-import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import {
+  CursorPager,
+  SortableHead,
+  useCursorPaging,
+} from "~/components/common/list-paging"
 import { PeriodFilter, usePeriod } from "~/components/common/period-filter"
 import { LinkRow } from "~/components/common/link-row"
 import { StatusBadge } from "~/components/common/status-badge"
@@ -90,13 +94,13 @@ export function StoreOrderPage() {
     requestedFrom: period.from,
     requestedTo: period.to,
   }
-  const paging = usePaging(JSON.stringify(filters))
+  const paging = useCursorPaging(JSON.stringify(filters))
   const query = useStoreOrders(
     { ...filters, ...paging.params },
     scopeReady && !period.error
   )
   const orders = query.data?.items ?? []
-  const pageInfo = query.data?.pageInfo
+  const cursorInfo = query.data?.cursorInfo
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
@@ -205,17 +209,19 @@ export function StoreOrderPage() {
                 <StoreOrderTable
                   orders={orders}
                   showProgress={isOwner}
-                  sort={pageInfo?.sort}
+                  sort={cursorInfo?.sort}
                   onSort={paging.toggleSort}
                 />
               )}
-              {scopeReady && pageInfo && pageInfo.totalElements > 0 && (
-                <Pager
-                  pageInfo={pageInfo}
-                  onPage={paging.setPage}
-                  onSize={paging.setSize}
-                />
-              )}
+              {scopeReady &&
+                cursorInfo &&
+                (orders.length > 0 || cursorInfo.hasPrev) && (
+                  <CursorPager
+                    cursorInfo={cursorInfo}
+                    onCursor={paging.setCursor}
+                    onSize={paging.setSize}
+                  />
+                )}
             </>
           )}
         </CardContent>
