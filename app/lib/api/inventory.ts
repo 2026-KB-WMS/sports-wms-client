@@ -264,14 +264,16 @@ export interface LotSummary {
 }
 
 export function getLots(
-  params?: PageParams & {
+  params?: CursorParams & {
     skuId?: number
     supplierId?: number
     expiringBefore?: string
     keyword?: string
   }
 ) {
-  return apiClient.get<PagedData<LotSummary>>("/api/v1/lots", { query: params })
+  return apiClient.get<CursorData<LotSummary>>("/api/v1/lots", {
+    query: params,
+  })
 }
 
 export interface LotDetail extends LotSummary {
