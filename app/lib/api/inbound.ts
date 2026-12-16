@@ -1,5 +1,5 @@
 import { apiClient } from "./client"
-import type { PagedData, PageParams } from "./types"
+import type { CursorData, CursorParams } from "./types"
 
 /**
  * 입고 API.
@@ -111,7 +111,7 @@ export interface InspectLineInput {
 }
 
 export function getInbounds(
-  params?: PageParams & {
+  params?: CursorParams & {
     status?: InboundStatus
     warehouseId?: number
     purchaseOrderId?: number
@@ -121,7 +121,7 @@ export function getInbounds(
     arrivedTo?: string
   }
 ) {
-  return apiClient.get<PagedData<InboundListItem>>("/api/v1/inbounds", {
+  return apiClient.get<CursorData<InboundListItem>>("/api/v1/inbounds", {
     query: params,
   })
 }

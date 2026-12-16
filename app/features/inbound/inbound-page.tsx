@@ -1,6 +1,10 @@
 import { useState } from "react"
 
-import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import {
+  CursorPager,
+  SortableHead,
+  useCursorPaging,
+} from "~/components/common/list-paging"
 import { PeriodFilter, usePeriod } from "~/components/common/period-filter"
 import { LinkRow } from "~/components/common/link-row"
 import { StatusBadge } from "~/components/common/status-badge"
@@ -51,10 +55,10 @@ export function InboundPage() {
     arrivedFrom: period.from,
     arrivedTo: period.to,
   }
-  const paging = usePaging(JSON.stringify(filters))
+  const paging = useCursorPaging(JSON.stringify(filters))
   const query = useInbounds({ ...filters, ...paging.params }, !period.error)
   const inbounds = query.data?.items ?? []
-  const pageInfo = query.data?.pageInfo
+  const cursorInfo = query.data?.cursorInfo
 
   if (role === "STORE_OWNER") {
     return (
@@ -128,14 +132,14 @@ export function InboundPage() {
               {!query.isLoading && !query.isError && (
                 <InboundTable
                   inbounds={inbounds}
-                  sort={pageInfo?.sort}
+                  sort={cursorInfo?.sort}
                   onSort={paging.toggleSort}
                 />
               )}
-              {pageInfo && pageInfo.totalElements > 0 && (
-                <Pager
-                  pageInfo={pageInfo}
-                  onPage={paging.setPage}
+              {cursorInfo && (inbounds.length > 0 || cursorInfo.hasPrev) && (
+                <CursorPager
+                  cursorInfo={cursorInfo}
+                  onCursor={paging.setCursor}
                   onSize={paging.setSize}
                 />
               )}
