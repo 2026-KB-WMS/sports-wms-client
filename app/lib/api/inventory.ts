@@ -50,7 +50,7 @@ export interface InventorySectionSummary extends InventorySkuSummary {
 
 /** 기본 정렬은 창고→구역→SKU. 비담당 창고·구역은 403, 없는 필터 대상은 404. 카테고리는 하위 미포함. */
 export function getInventoriesBySection(
-  params?: PageParams & {
+  params?: CursorParams & {
     warehouseId?: number
     sectionId?: number
     categoryId?: number
@@ -58,7 +58,7 @@ export function getInventoriesBySection(
     keyword?: string
   }
 ) {
-  return apiClient.get<PagedData<InventorySectionSummary>>(
+  return apiClient.get<CursorData<InventorySectionSummary>>(
     "/api/v1/inventory/by-section",
     { query: params }
   )

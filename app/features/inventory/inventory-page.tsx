@@ -342,7 +342,7 @@ function BySectionPanel() {
     categoryId: draft.categoryId ? Number(draft.categoryId) : undefined,
     keyword: draft.keyword.trim() || undefined,
   }
-  const paging = usePaging(JSON.stringify(filters), 50)
+  const paging = useCursorPaging(JSON.stringify(filters), 50)
   const query = useInventoriesBySection({ ...filters, ...paging.params }, ready)
 
   const forbiddenError = [sections.error, query.error].find(
@@ -357,8 +357,8 @@ function BySectionPanel() {
   }, [forbiddenError, queryClient])
 
   const items: InventorySectionSummary[] = query.data?.items ?? []
-  const pageInfo = query.data?.pageInfo
-  const sort = pageInfo?.sort
+  const cursorInfo = query.data?.cursorInfo
+  const sort = cursorInfo?.sort
   const onSort = paging.toggleSort
 
   // 창고 → 구역 → 재고 순서로, 아직 준비되지 않은 첫 단계의 상태를 보여 준다.
@@ -377,7 +377,8 @@ function BySectionPanel() {
           }
         : {
             ...query,
-            isEmpty: (pageInfo?.totalElements ?? items.length) === 0,
+            // 이전 페이지가 있으면 이 페이지가 비었어도 이동 버튼이 필요하다(앞 행이 그새 사라진 경우)
+            isEmpty: items.length === 0 && !cursorInfo?.hasPrev,
             emptyMessage: "조건에 맞는 재고가 없습니다.",
           }
   const state = queryState(step)
@@ -550,10 +551,10 @@ function BySectionPanel() {
           </TableBody>
         </Table>
       )}
-      {ready && pageInfo && pageInfo.totalElements > 0 && (
-        <Pager
-          pageInfo={pageInfo}
-          onPage={paging.setPage}
+      {ready && cursorInfo && (
+        <CursorPager
+          cursorInfo={cursorInfo}
+          onCursor={paging.setCursor}
           onSize={paging.setSize}
         />
       )}
