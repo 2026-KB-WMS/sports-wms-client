@@ -103,7 +103,7 @@ export function InventoryPage() {
   )
 
   const keywordFilter = { keyword: keyword || undefined }
-  const summaryPaging = usePaging(JSON.stringify(keywordFilter))
+  const summaryPaging = useCursorPaging(JSON.stringify(keywordFilter))
   const lotsPaging = useCursorPaging(JSON.stringify(keywordFilter))
   const byLotPaging = useCursorPaging(`${warehouseId}|${expiringBefore}`)
   const lowStockPaging = usePaging(`${lowStockWarehouseId}|${keyword}`)
@@ -649,17 +649,18 @@ function SummaryTable({
   paging,
 }: {
   query: ReturnType<typeof useInventories>
-  paging: Paging
+  paging: ReturnType<typeof useCursorPaging>
 }) {
   const items: InventorySkuSummary[] = query.data?.items ?? []
-  const pageInfo = query.data?.pageInfo
-  const sort = pageInfo?.sort
+  const cursorInfo = query.data?.cursorInfo
+  const sort = cursorInfo?.sort
   const onSort = paging.toggleSort
   const state = queryState({
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,
-    isEmpty: (pageInfo?.totalElements ?? items.length) === 0,
+    // 이전 페이지가 있으면 이 페이지가 비었어도 이동 버튼이 필요하다(앞 행이 그새 사라진 경우)
+    isEmpty: items.length === 0 && !cursorInfo?.hasPrev,
     emptyMessage: "재고 데이터가 없습니다.",
   })
   if (state) return state
@@ -733,10 +734,10 @@ function SummaryTable({
           ))}
         </TableBody>
       </Table>
-      {pageInfo && pageInfo.totalElements > 0 && (
-        <Pager
-          pageInfo={pageInfo}
-          onPage={paging.setPage}
+      {cursorInfo && (
+        <CursorPager
+          cursorInfo={cursorInfo}
+          onCursor={paging.setCursor}
           onSize={paging.setSize}
         />
       )}

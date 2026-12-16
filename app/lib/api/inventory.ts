@@ -25,13 +25,13 @@ export interface InventorySkuSummary {
 }
 
 export function getInventories(
-  params?: PageParams & {
+  params?: CursorParams & {
     skuId?: number
     warehouseId?: number
     keyword?: string
   }
 ) {
-  return apiClient.get<PagedData<InventorySkuSummary>>("/api/v1/inventory", {
+  return apiClient.get<CursorData<InventorySkuSummary>>("/api/v1/inventory", {
     query: params,
   })
 }
