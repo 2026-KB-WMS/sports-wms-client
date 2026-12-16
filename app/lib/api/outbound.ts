@@ -1,5 +1,5 @@
 import { apiClient } from "./client"
-import type { ListData, PagedData, PageParams } from "./types"
+import type { CursorData, CursorParams, PageParams, PagedData } from "./types"
 
 /**
  * 출고(Outbound)·재고 할당(StockAllocation) API.
@@ -185,7 +185,7 @@ export interface OutboundDetails {
 }
 
 export function getOutbounds(
-  params?: PageParams & {
+  params?: CursorParams & {
     status?: OutboundStatus
     warehouseId?: number
     storeId?: number
@@ -195,7 +195,7 @@ export function getOutbounds(
     createdTo?: string
   }
 ) {
-  return apiClient.get<PagedData<OutboundListItem>>("/api/v1/outbounds", {
+  return apiClient.get<CursorData<OutboundListItem>>("/api/v1/outbounds", {
     query: params,
   })
 }
