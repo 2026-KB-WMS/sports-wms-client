@@ -1,7 +1,11 @@
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
-import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import {
+  CursorPager,
+  SortableHead,
+  useCursorPaging,
+} from "~/components/common/list-paging"
 import { PeriodFilter, usePeriod } from "~/components/common/period-filter"
 import { ReasonDialog } from "~/components/common/reason-dialog"
 import { StatusBadge } from "~/components/common/status-badge"
@@ -57,10 +61,10 @@ export function AllocationPage() {
     allocatedFrom: period.from,
     allocatedTo: period.to,
   }
-  const paging = usePaging(JSON.stringify(filters))
+  const paging = useCursorPaging(JSON.stringify(filters))
   const query = useAllocations({ ...filters, ...paging.params }, !period.error)
   const allocations = query.data?.items ?? []
-  const pageInfo = query.data?.pageInfo
+  const cursorInfo = query.data?.cursorInfo
 
   if (role === "STORE_OWNER") {
     return (
@@ -148,7 +152,7 @@ export function AllocationPage() {
               {!query.isLoading && !query.isError && (
                 <AllocationTable
                   allocations={allocations}
-                  sort={pageInfo?.sort}
+                  sort={cursorInfo?.sort}
                   onSort={paging.toggleSort}
                   warehouses={warehouses}
                   canRelease={role === "WAREHOUSE_MANAGER"}
@@ -158,10 +162,10 @@ export function AllocationPage() {
                   }}
                 />
               )}
-              {pageInfo && pageInfo.totalElements > 0 && (
-                <Pager
-                  pageInfo={pageInfo}
-                  onPage={paging.setPage}
+              {cursorInfo && (allocations.length > 0 || cursorInfo.hasPrev) && (
+                <CursorPager
+                  cursorInfo={cursorInfo}
+                  onCursor={paging.setCursor}
                   onSize={paging.setSize}
                 />
               )}
