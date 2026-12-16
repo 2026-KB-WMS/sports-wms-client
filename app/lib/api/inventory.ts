@@ -1,5 +1,5 @@
 import { apiClient } from "./client"
-import type { PagedData, PageParams } from "./types"
+import type { CursorData, CursorParams, PagedData, PageParams } from "./types"
 
 /**
  * 재고 도메인 (Inventory / Lot / Transaction) API.
@@ -86,7 +86,7 @@ export interface InventoryLotView {
 }
 
 export function getInventoriesByLot(
-  params?: PageParams & {
+  params?: CursorParams & {
     skuId?: number
     warehouseId?: number
     sectionId?: number
@@ -95,7 +95,7 @@ export function getInventoriesByLot(
     includeEmpty?: boolean
   }
 ) {
-  return apiClient.get<PagedData<InventoryLotView>>(
+  return apiClient.get<CursorData<InventoryLotView>>(
     "/api/v1/inventory/by-lot",
     { query: params }
   )

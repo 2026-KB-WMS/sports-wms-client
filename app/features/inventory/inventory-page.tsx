@@ -2,7 +2,13 @@ import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { X } from "lucide-react"
 
-import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import {
+  CursorPager,
+  Pager,
+  SortableHead,
+  useCursorPaging,
+  usePaging,
+} from "~/components/common/list-paging"
 import { ReasonDialog } from "~/components/common/reason-dialog"
 import { StatusBadge } from "~/components/common/status-badge"
 import { Badge } from "~/components/ui/badge"
@@ -99,7 +105,7 @@ export function InventoryPage() {
   const keywordFilter = { keyword: keyword || undefined }
   const summaryPaging = usePaging(JSON.stringify(keywordFilter))
   const lotsPaging = usePaging(JSON.stringify(keywordFilter))
-  const byLotPaging = usePaging(`${warehouseId}|${expiringBefore}`)
+  const byLotPaging = useCursorPaging(`${warehouseId}|${expiringBefore}`)
   const lowStockPaging = usePaging(`${lowStockWarehouseId}|${keyword}`)
   // 목록은 필터 없이 부르면 느려 보이는 탭의 것만 호출한다. 한 번 부른 탭은 캐시를 쓴다.
   const summaryQuery = useInventories(
@@ -835,18 +841,19 @@ function ByLotTable({
   onAdjust,
 }: {
   query: ReturnType<typeof useInventoriesByLot>
-  paging: Paging
+  paging: ReturnType<typeof useCursorPaging>
   onAdjust: (target: InventoryLotView) => void
 }) {
   const items: InventoryLotView[] = query.data?.items ?? []
-  const pageInfo = query.data?.pageInfo
-  const sort = pageInfo?.sort
+  const cursorInfo = query.data?.cursorInfo
+  const sort = cursorInfo?.sort
   const onSort = paging.toggleSort
   const state = queryState({
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,
-    isEmpty: (pageInfo?.totalElements ?? items.length) === 0,
+    // 이전 페이지가 있으면 이 페이지가 비었어도 이동 버튼이 필요하다(앞 행이 그새 사라진 경우)
+    isEmpty: items.length === 0 && !cursorInfo?.hasPrev,
     emptyMessage: "로트별 재고 데이터가 없습니다.",
   })
   if (state) return state
@@ -950,10 +957,10 @@ function ByLotTable({
           ))}
         </TableBody>
       </Table>
-      {pageInfo && pageInfo.totalElements > 0 && (
-        <Pager
-          pageInfo={pageInfo}
-          onPage={paging.setPage}
+      {cursorInfo && (
+        <CursorPager
+          cursorInfo={cursorInfo}
+          onCursor={paging.setCursor}
           onSize={paging.setSize}
         />
       )}

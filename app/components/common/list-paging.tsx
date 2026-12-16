@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react"
 import { Button } from "~/components/ui/button"
 import { Select } from "~/components/ui/select"
 import { TableHead } from "~/components/ui/table"
-import type { PageInfo } from "~/lib/api/types"
+import type { CursorInfo, PageInfo } from "~/lib/api/types"
 
 const SIZE_OPTIONS = [10, 20, 50, 100]
 
@@ -40,6 +40,41 @@ export function usePaging(filterKey: string, initialSize = 20) {
               ? undefined
               : `${field},asc`
         return { ...s, sort: next, page: 1, key: filterKey }
+      }),
+  }
+}
+
+/**
+ * 커서 페이징 상태(서버 ADR-032 개정). 페이지 번호 대신 응답의 nextCursor·prevCursor로 이동한다.
+ * 커서는 만든 때의 sort에 묶여 있어서(다르면 서버 400) 정렬·크기·필터가 바뀌면 커서를 버리고 첫 페이지로 돌아간다.
+ */
+export function useCursorPaging(filterKey: string, initialSize = 20) {
+  const [state, setState] = useState<{
+    cursor?: string
+    size: number
+    sort?: string
+    key: string
+  }>({ size: initialSize, key: filterKey })
+  if (state.key !== filterKey) {
+    setState({ ...state, cursor: undefined, key: filterKey })
+  }
+  const cursor = state.key === filterKey ? state.cursor : undefined
+
+  return {
+    params: { cursor, size: state.size, sort: state.sort },
+    setCursor: (c: string | null) =>
+      setState((s) => ({ ...s, cursor: c ?? undefined, key: filterKey })),
+    setSize: (size: number) =>
+      setState((s) => ({ ...s, size, cursor: undefined, key: filterKey })),
+    toggleSort: (field: string) =>
+      setState((s) => {
+        const next =
+          s.sort === `${field},asc`
+            ? `${field},desc`
+            : s.sort === `${field},desc`
+              ? undefined
+              : `${field},asc`
+        return { ...s, sort: next, cursor: undefined, key: filterKey }
       }),
   }
 }
@@ -122,6 +157,52 @@ export function Pager({
           다음
         </Button>
       </div>
+    </div>
+  )
+}
+
+/** 커서 페이징 목록의 이전·다음 이동. 전체 건수와 페이지 번호는 서버가 주지 않는다. */
+export function CursorPager({
+  cursorInfo,
+  onCursor,
+  onSize,
+}: {
+  cursorInfo: CursorInfo
+  onCursor: (cursor: string | null) => void
+  onSize: (size: number) => void
+}) {
+  const { size, hasNext, hasPrev, nextCursor, prevCursor } = cursorInfo
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-end gap-3 text-sm">
+      <div className="w-24">
+        <Select
+          aria-label="페이지당 건수"
+          value={String(size)}
+          onChange={(e) => onSize(Number(e.target.value))}
+        >
+          {SIZE_OPTIONS.map((n) => (
+            <option key={n} value={n}>
+              {n}건
+            </option>
+          ))}
+        </Select>
+      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={!hasPrev}
+        onClick={() => onCursor(prevCursor)}
+      >
+        이전
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={!hasNext}
+        onClick={() => onCursor(nextCursor)}
+      >
+        다음
+      </Button>
     </div>
   )
 }
