@@ -50,3 +50,25 @@ export interface PageInfo {
 export interface PagedData<T> extends ListData<T> {
   pageInfo: PageInfo
 }
+
+/** 커서 페이징 목록의 요청(서버 ADR-032 개정, #407). page 대신 응답의 커서를 보낸다. */
+export type CursorParams = {
+  size?: number
+  sort?: string
+  cursor?: string
+}
+
+/** 커서 페이징 목록의 응답 정보. 전체 건수와 페이지 번호는 없다. */
+export interface CursorInfo {
+  size: number
+  /** 실제 적용된 정렬. 요청에 sort가 없으면 기본 정렬이 내려온다. */
+  sort: string
+  hasNext: boolean
+  hasPrev: boolean
+  nextCursor: string | null
+  prevCursor: string | null
+}
+
+export interface CursorData<T> extends ListData<T> {
+  cursorInfo: CursorInfo
+}
