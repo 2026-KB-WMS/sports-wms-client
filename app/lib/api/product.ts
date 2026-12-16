@@ -1,5 +1,11 @@
 import { apiClient } from "./client"
-import type { ListData, PagedData, PageParams } from "./types"
+import type {
+  CursorData,
+  CursorParams,
+  ListData,
+  PagedData,
+  PageParams,
+} from "./types"
 
 /**
  * 상품 도메인 (Brand / Category / Product / ProductSku / OptionGroup / OptionValue) API.
@@ -228,7 +234,7 @@ export interface ProductSkuCreateInput {
 }
 
 export function getSkus(
-  params?: PageParams & {
+  params?: CursorParams & {
     productId?: number
     brandId?: number
     categoryId?: number
@@ -236,9 +242,12 @@ export function getSkus(
     isActive?: boolean
   }
 ) {
-  return apiClient.get<PagedData<ProductSkuListItem>>("/api/v1/products/skus", {
-    query: params,
-  })
+  return apiClient.get<CursorData<ProductSkuListItem>>(
+    "/api/v1/products/skus",
+    {
+      query: params,
+    }
+  )
 }
 
 export interface SkuUnit {

@@ -1,7 +1,13 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 
-import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import {
+  CursorPager,
+  Pager,
+  SortableHead,
+  useCursorPaging,
+  usePaging,
+} from "~/components/common/list-paging"
 import { StatusBadge } from "~/components/common/status-badge"
 import { Button } from "~/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card"
@@ -90,7 +96,7 @@ export function ProductPage() {
 
   const filterKey = JSON.stringify(filters)
   const productsPaging = usePaging(filterKey)
-  const skusPaging = usePaging(filterKey)
+  const skusPaging = useCursorPaging(filterKey)
   const productsQuery = useProducts({ ...filters, ...productsPaging.params })
   const skusQuery = useSkus({ ...filters, ...skusPaging.params })
 
@@ -100,8 +106,9 @@ export function ProductPage() {
   const skus = skusQuery.data?.items ?? []
 
   const currentQuery = tab === "products" ? productsQuery : skusQuery
-  const currentPaging = tab === "products" ? productsPaging : skusPaging
-  const pageInfo = currentQuery.data?.pageInfo
+  const pageInfo = productsQuery.data?.pageInfo
+  // SKU 목록은 커서 페이징이라 전체 건수·페이지 번호가 없다(서버 #415).
+  const cursorInfo = skusQuery.data?.cursorInfo
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
@@ -288,15 +295,22 @@ export function ProductPage() {
               tab === "skus" && (
                 <SkuTable
                   skus={skus}
-                  sort={pageInfo?.sort}
+                  sort={cursorInfo?.sort}
                   onSort={skusPaging.toggleSort}
                 />
               )}
-            {pageInfo && pageInfo.totalElements > 0 && (
+            {tab === "products" && pageInfo && pageInfo.totalElements > 0 && (
               <Pager
                 pageInfo={pageInfo}
-                onPage={currentPaging.setPage}
-                onSize={currentPaging.setSize}
+                onPage={productsPaging.setPage}
+                onSize={productsPaging.setSize}
+              />
+            )}
+            {tab === "skus" && cursorInfo && (
+              <CursorPager
+                cursorInfo={cursorInfo}
+                onCursor={skusPaging.setCursor}
+                onSize={skusPaging.setSize}
               />
             )}
           </CardContent>
