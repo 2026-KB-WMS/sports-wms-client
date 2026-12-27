@@ -1,5 +1,5 @@
 import { apiClient } from "./client"
-import type { CursorData, CursorParams, PagedData, PageParams } from "./types"
+import type { CursorData, CursorParams } from "./types"
 
 /**
  * 재고 도메인 (Inventory / Lot / Transaction) API.
@@ -183,7 +183,7 @@ export interface InventoryTransaction {
 }
 
 export function getTransactions(
-  params?: PageParams & {
+  params?: CursorParams & {
     warehouseId?: number
     sectionId?: number
     skuId?: number
@@ -195,7 +195,7 @@ export function getTransactions(
     createdTo?: string
   }
 ) {
-  return apiClient.get<PagedData<InventoryTransaction>>(
+  return apiClient.get<CursorData<InventoryTransaction>>(
     "/api/v1/inventory/transactions",
     {
       query: params,

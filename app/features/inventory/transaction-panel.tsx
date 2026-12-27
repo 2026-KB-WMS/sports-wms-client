@@ -1,6 +1,10 @@
 import { useState } from "react"
 
-import { Pager, SortableHead, usePaging } from "~/components/common/list-paging"
+import {
+  CursorPager,
+  SortableHead,
+  useCursorPaging,
+} from "~/components/common/list-paging"
 import { PeriodFilter, usePeriod } from "~/components/common/period-filter"
 import { Label } from "~/components/ui/label"
 import { Select } from "~/components/ui/select"
@@ -37,18 +41,18 @@ export function TransactionPanel() {
     createdFrom: period.from,
     createdTo: period.to,
   }
-  const paging = usePaging(JSON.stringify(filters))
+  const paging = useCursorPaging(JSON.stringify(filters))
   const query = useTransactions({ ...filters, ...paging.params }, !period.error)
   const items = query.data?.items ?? []
-  const pageInfo = query.data?.pageInfo
-  const sort = pageInfo?.sort
+  const cursorInfo = query.data?.cursorInfo
+  const sort = cursorInfo?.sort
   const onSort = paging.toggleSort
 
   const message = query.isLoading
     ? "불러오는 중..."
     : query.isError
       ? getErrorMessage(query.error, "목록을 불러오지 못했습니다.")
-      : items.length === 0
+      : items.length === 0 && !cursorInfo?.hasPrev
         ? "조건에 맞는 재고 이력이 없습니다."
         : null
 
@@ -163,10 +167,10 @@ export function TransactionPanel() {
             </TableBody>
           </Table>
         ))}
-      {!period.error && pageInfo && pageInfo.totalElements > 0 && (
-        <Pager
-          pageInfo={pageInfo}
-          onPage={paging.setPage}
+      {!period.error && !message && cursorInfo && (
+        <CursorPager
+          cursorInfo={cursorInfo}
+          onCursor={paging.setCursor}
           onSize={paging.setSize}
         />
       )}
