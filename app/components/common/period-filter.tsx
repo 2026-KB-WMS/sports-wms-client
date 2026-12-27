@@ -92,16 +92,18 @@ export function PeriodFilter({
         </div>
       ))}
       {presets ? (
-        presets.map((days) => (
-          <Button
-            key={days}
-            variant="outline"
-            size="sm"
-            onClick={() => set(recentDays(days))}
-          >
-            최근 {days}일
-          </Button>
-        ))
+        <div className="flex gap-2">
+          {presets.map((days) => (
+            <Button
+              key={days}
+              variant="outline"
+              size="sm"
+              onClick={() => set(recentDays(days))}
+            >
+              최근 {days}일
+            </Button>
+          ))}
+        </div>
       ) : (
         <Button variant="outline" size="sm" onClick={reset}>
           {exempt ? "기간 해제" : "최근 7일"}
